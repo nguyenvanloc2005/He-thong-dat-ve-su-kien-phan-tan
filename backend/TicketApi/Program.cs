@@ -116,7 +116,18 @@ app.MapPost("/bookings", async (CreateBookingRequest request, TicketDbContext db
     }
     catch (Exception ex)
     {
-        logger.LogWarning(ex, "Booking {BookingId} remains Pending because RabbitMQ is unavailable", booking.Id);
+        booking.Status = BookingStatus.Rejected;
+        booking.RejectionReason = "Booking request could not be queued. Please retry.";
+        booking.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        logger.LogError(ex, "Could not queue booking {BookingId}", booking.Id);
+        return Results.Json(new
+        {
+            error = booking.RejectionReason,
+            bookingId = booking.Id,
+            status = booking.Status
+        }, statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
     return Results.Accepted($"/bookings/{booking.Id}", booking);
