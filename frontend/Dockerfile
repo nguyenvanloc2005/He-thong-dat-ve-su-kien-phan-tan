@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY index.html styles.css app.js vite.config.js ./
+COPY public ./public
 RUN npm run build
 
 FROM nginx:1.27-alpine
