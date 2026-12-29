@@ -2,8 +2,6 @@ const state = {
   events: [],
   selectedEvent: null,
   trackedBookingId: null,
-  authMode: "login",
-  isAuthenticated: Boolean(localStorage.getItem("ticketly-account"))
 };
 
 const eventGrid = document.getElementById("event-grid");
@@ -11,25 +9,6 @@ const eventsLoading = document.getElementById("events-loading");
 const bookingList = document.getElementById("booking-list");
 const bookingsLoading = document.getElementById("bookings-loading");
 const bookingDialog = document.getElementById("booking-dialog");
-
-function updateAuthenticatedUi() {
-  const ticketsButton = document.getElementById("my-tickets-button");
-  const accountButton = document.querySelector(".register-button");
-  const logoutButton = document.getElementById("logout-button");
-  ticketsButton?.classList.toggle("hidden", !state.isAuthenticated);
-  logoutButton?.classList.toggle("hidden", !state.isAuthenticated);
-  if (accountButton) {
-    accountButton.textContent = state.isAuthenticated ? "Tài khoản" : "Đăng nhập / Đăng ký";
-  }
-}
-
-function setAuthenticated(account) {
-  state.isAuthenticated = true;
-  localStorage.setItem("ticketly-account", JSON.stringify(account));
-  updateAuthenticatedUi();
-}
-
-updateAuthenticatedUi();
 
 function escapeHtml(value) {
   const element = document.createElement("span");
@@ -44,7 +23,7 @@ function formatDate(value) {
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
-    minute: "2-digit"
+    minute: "2-digit",
   }).format(new Date(value));
 }
 
@@ -96,16 +75,20 @@ async function loadEvents() {
 
 function renderEvents(events) {
   if (!events.length) {
-    eventGrid.innerHTML = '<div class="state-card"><p>Không tìm thấy sự kiện phù hợp.</p></div>';
+    eventGrid.innerHTML =
+      '<div class="state-card"><p>Không tìm thấy sự kiện phù hợp.</p></div>';
     return;
   }
 
-  eventGrid.innerHTML = events.map((event, index) => {
-    const date = new Date(event.startsAt);
-    const sold = event.capacity - event.availableTickets;
-    const soldPercent = event.capacity ? Math.max(0, Math.min(100, sold / event.capacity * 100)) : 100;
-    const soldOut = event.availableTickets <= 0;
-    return `
+  eventGrid.innerHTML = events
+    .map((event, index) => {
+      const date = new Date(event.startsAt);
+      const sold = event.capacity - event.availableTickets;
+      const soldPercent = event.capacity
+        ? Math.max(0, Math.min(100, (sold / event.capacity) * 100))
+        : 100;
+      const soldOut = event.availableTickets <= 0;
+      return `
       <article class="event-card">
         <div class="event-cover ${index % 2 ? "music" : ""}">
           <div class="event-date">
@@ -128,11 +111,14 @@ function renderEvents(events) {
           </button>
         </div>
       </article>`;
-  }).join("");
+    })
+    .join("");
 }
 
 function openBooking(eventId) {
-  const event = state.events.find(item => item.id === eventId);
+  const event =
+    state.events.find((item) => item.id === eventId) ||
+    (state.selectedEvent?.id === eventId ? state.selectedEvent : null);
   if (!event) return;
 
   state.selectedEvent = event;
@@ -140,65 +126,173 @@ function openBooking(eventId) {
   document.getElementById("dialog-event-name").textContent = event.name;
   document.getElementById("dialog-event-info").textContent =
     `${formatDate(event.startsAt)} · Còn ${event.availableTickets} vé`;
-  document.getElementById("booking-quantity").max = String(Math.min(10, event.availableTickets));
+  document.getElementById("booking-quantity").max = String(
+    Math.min(10, event.availableTickets),
+  );
   document.getElementById("booking-error").classList.add("hidden");
   bookingDialog.showModal();
   document.getElementById("booking-user").focus();
 }
 
-document.getElementById("event-search").addEventListener("input", event => {
+const posterImages = {
+  "11111111-1111-1111-1111-111111111111": "/blackpink-exhibition.png",
+  "22222222-2222-2222-2222-222222222222": "/poster-coldplay-final.png",
+  "33333333-3333-3333-3333-333333333333": "/poster-bts-final.png",
+  "44444444-4444-4444-4444-444444444444": "/hoi-lang-haha.png",
+};
+
+async function openEventDetail(eventId) {
+  document
+    .querySelectorAll(".poster-carousel, .hero, .upcoming-section")
+    .forEach((element) => element.classList.add("hidden"));
+  document
+    .querySelectorAll(".view")
+    .forEach((view) => view.classList.remove("active"));
+  document.getElementById("event-detail-view").classList.add("active");
+
+  const detailContent = document.getElementById("event-detail-content");
+  detailContent.innerHTML =
+    '<div class="state-card"><span class="spinner"></span><p>Đang tải chi tiết...</p></div>';
+
+  if (location.hash !== `#event/${eventId}`)
+    history.pushState({}, "", `#event/${eventId}`);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  try {
+    const event = await apiFetch(`/events/${eventId}`);
+    state.selectedEvent = event;
+    const soldOut = event.availableTickets <= 0;
+    const startsAt = new Date(event.startsAt);
+    const timeRange = `${startsAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false })} - 22:00`;
+    const dateText = startsAt.toLocaleDateString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+    const locationText =
+      event.id === "11111111-1111-1111-1111-111111111111"
+        ? "SECC, Số 799 Nguyễn Văn Linh, Quận 7"
+        : event.id === "22222222-2222-2222-2222-222222222222"
+          ? "Nhà Thi Đấu Quân Khu 7"
+          : event.id === "33333333-3333-3333-3333-333333333333"
+            ? "Trung tâm Hội nghị Quốc gia"
+            : "Nhà Thi Đấu Tân Bình, 448 Hoàng Văn Thụ";
+    const posterFitClass =
+      event.id === "44444444-4444-4444-4444-444444444444"
+        ? "event-detail-poster-full"
+        : "event-detail-poster-person";
+    detailContent.innerHTML = `
+      <div class="event-detail-info">
+        <h1 id="event-detail-name">${escapeHtml(event.name)}</h1>
+        <div class="event-detail-meta">
+          <span class="event-detail-meta-row">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+            <strong>${timeRange}, ${dateText}</strong>
+          </span>
+          <span class="event-detail-meta-row">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            <span><strong>${escapeHtml(locationText)}</strong><small>${escapeHtml(locationText)}</small></span>
+          </span>
+        </div>
+        <div class="event-detail-divider"></div>
+        <div class="event-detail-purchase">
+          <p>Giá từ <strong>${soldOut ? "Hết vé" : "800.000 đ"}</strong></p>
+          <button class="event-detail-buy" type="button" data-detail-book="${event.id}" ${soldOut ? "disabled" : ""}>
+            ${soldOut ? "Đã hết vé" : "Mua vé ngay"}
+          </button>
+        </div>
+      </div>
+      <div class="event-detail-poster ${posterFitClass}">
+        <img src="${posterImages[event.id] || "/blackpink-exhibition.png"}" alt="${escapeHtml(event.name)}">
+      </div>`;
+  } catch (error) {
+    detailContent.innerHTML = `<div class="state-card"><p>Không thể tải chi tiết sự kiện: ${escapeHtml(error.message)}</p></div>`;
+  }
+}
+
+document.querySelectorAll("[data-event-detail]").forEach((poster) => {
+  poster.addEventListener("click", () =>
+    openEventDetail(poster.dataset.eventDetail),
+  );
+});
+
+document.getElementById("event-detail-back").addEventListener("click", () => {
+  document
+    .querySelectorAll(".poster-carousel, .hero, .upcoming-section")
+    .forEach((element) => element.classList.remove("hidden"));
+  switchView("events");
+});
+
+document
+  .getElementById("event-detail-content")
+  .addEventListener("click", (event) => {
+    const button = event.target.closest("[data-detail-book]");
+    if (button) openBooking(button.dataset.detailBook);
+  });
+
+document.getElementById("event-search").addEventListener("input", (event) => {
   const query = event.target.value.trim().toLowerCase();
-  const filtered = state.events.filter(item =>
-    item.name.toLowerCase().includes(query) ||
-    item.description.toLowerCase().includes(query));
+  const filtered = state.events.filter(
+    (item) =>
+      item.name.toLowerCase().includes(query) ||
+      item.description.toLowerCase().includes(query),
+  );
   renderEvents(filtered);
 });
 
-eventGrid.addEventListener("click", event => {
+eventGrid.addEventListener("click", (event) => {
   const button = event.target.closest("[data-book]");
   if (button) openBooking(button.dataset.book);
 });
 
-document.querySelector(".dialog-close").addEventListener("click", () => bookingDialog.close());
+document
+  .querySelector(".dialog-close")
+  .addEventListener("click", () => bookingDialog.close());
 
-document.getElementById("booking-form").addEventListener("submit", async event => {
-  event.preventDefault();
-  const submitButton = event.currentTarget.querySelector("button[type='submit']");
-  const errorElement = document.getElementById("booking-error");
-  submitButton.disabled = true;
+document
+  .getElementById("booking-form")
+  .addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submitButton = event.currentTarget.querySelector(
+      "button[type='submit']",
+    );
+    const errorElement = document.getElementById("booking-error");
+    submitButton.disabled = true;
 
-  const payload = {
-    eventId: document.getElementById("booking-event-id").value,
-    userId: document.getElementById("booking-user").value.trim(),
-    quantity: Number(document.getElementById("booking-quantity").value)
-  };
+    const payload = {
+      eventId: document.getElementById("booking-event-id").value,
+      userId: document.getElementById("booking-user").value.trim(),
+      quantity: Number(document.getElementById("booking-quantity").value),
+    };
 
-  try {
-    const booking = await apiFetch("/bookings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    bookingDialog.close();
-    document.getElementById("lookup-user").value = payload.userId;
-    state.trackedBookingId = booking.id;
-    showToast(`Đã gửi yêu cầu đặt vé. Mã: ${booking.id}`);
-    await loadEvents();
-    switchView("bookings");
-    await lookupBookings(payload.userId);
-  } catch (error) {
-    errorElement.textContent = error.message;
-    errorElement.classList.remove("hidden");
-  } finally {
-    submitButton.disabled = false;
-  }
-});
+    try {
+      const booking = await apiFetch("/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      bookingDialog.close();
+      document.getElementById("lookup-user").value = payload.userId;
+      state.trackedBookingId = booking.id;
+      showToast(`Đã gửi yêu cầu đặt vé. Mã: ${booking.id}`);
+      await loadEvents();
+      switchView("bookings");
+      await lookupBookings(payload.userId);
+    } catch (error) {
+      errorElement.textContent = error.message;
+      errorElement.classList.remove("hidden");
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
 
 async function lookupBookings(userId) {
   bookingsLoading.classList.remove("hidden");
   bookingList.innerHTML = "";
   try {
-    const bookings = await apiFetch(`/users/${encodeURIComponent(userId)}/bookings`);
+    const bookings = await apiFetch(
+      `/users/${encodeURIComponent(userId)}/bookings`,
+    );
     renderBookings(bookings);
   } catch (error) {
     bookingList.innerHTML = `<div class="state-card"><p>${escapeHtml(error.message)}</p></div>`;
@@ -209,29 +303,34 @@ async function lookupBookings(userId) {
 
 async function renderBookings(bookings) {
   if (!bookings.length) {
-    bookingList.innerHTML = '<div class="state-card"><p>Người dùng này chưa có vé nào.</p></div>';
+    bookingList.innerHTML =
+      '<div class="state-card"><p>Người dùng này chưa có vé nào.</p></div>';
     return;
   }
 
-  const eventLookup = new Map(state.events.map(event => [event.id, event]));
-  const missingEvents = [...new Set(bookings.map(booking => booking.eventId))]
-    .filter(id => !eventLookup.has(id));
+  const eventLookup = new Map(state.events.map((event) => [event.id, event]));
+  const missingEvents = [
+    ...new Set(bookings.map((booking) => booking.eventId)),
+  ].filter((id) => !eventLookup.has(id));
 
   if (missingEvents.length) {
-    await Promise.all(missingEvents.map(async id => {
-      try {
-        const event = await apiFetch(`/events/${id}`);
-        eventLookup.set(id, event);
-      } catch {
-        eventLookup.set(id, null);
-      }
-    }));
+    await Promise.all(
+      missingEvents.map(async (id) => {
+        try {
+          const event = await apiFetch(`/events/${id}`);
+          eventLookup.set(id, event);
+        } catch {
+          eventLookup.set(id, null);
+        }
+      }),
+    );
   }
 
-  bookingList.innerHTML = bookings.map(booking => {
-    const event = eventLookup.get(booking.eventId);
-    const status = statusClass(booking.status);
-    return `
+  bookingList.innerHTML = bookings
+    .map((booking) => {
+      const event = eventLookup.get(booking.eventId);
+      const status = statusClass(booking.status);
+      return `
       <article class="booking-row" data-booking-id="${escapeHtml(booking.id)}">
         <div class="booking-id">${escapeHtml(booking.quantity)} vé</div>
         <div class="booking-main">
@@ -241,9 +340,10 @@ async function renderBookings(bookings) {
         </div>
         <span class="status status-${status}">${statusText(booking.status)}</span>
       </article>`;
-  }).join("");
+    })
+    .join("");
 
-  if (bookings.some(booking => statusClass(booking.status) === "pending")) {
+  if (bookings.some((booking) => statusClass(booking.status) === "pending")) {
     window.clearTimeout(renderBookings.pollTimer);
     renderBookings.pollTimer = window.setTimeout(() => {
       const userId = document.getElementById("lookup-user").value.trim();
@@ -252,79 +352,50 @@ async function renderBookings(bookings) {
   }
 }
 
-document.getElementById("lookup-form").addEventListener("submit", event => {
+document.getElementById("lookup-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const userId = document.getElementById("lookup-user").value.trim();
   if (userId) lookupBookings(userId);
 });
 
 function switchView(viewName) {
-  if (viewName === "bookings" && !state.isAuthenticated) {
-    openAuth("login");
-    return;
-  }
-  document.body.classList.remove("auth-page");
-  document.querySelectorAll(".view").forEach(view => view.classList.remove("active"));
-  document.querySelectorAll(".nav-link").forEach(link => link.classList.remove("active"));
-  document.querySelectorAll(".category-scroll [data-view]").forEach(link => link.classList.remove("active"));
-  document.querySelectorAll(".category-scroll [data-service]").forEach(link => link.classList.remove("active"));
+  document
+    .querySelectorAll(".view")
+    .forEach((view) => view.classList.remove("active"));
+  document
+    .querySelectorAll(".poster-carousel, .hero, .upcoming-section")
+    .forEach((element) => element.classList.remove("hidden"));
+  document
+    .querySelectorAll(".nav-link")
+    .forEach((link) => link.classList.remove("active"));
+  document
+    .querySelectorAll(".category-scroll [data-view]")
+    .forEach((link) => link.classList.remove("active"));
+  document
+    .querySelectorAll(".category-scroll [data-service]")
+    .forEach((link) => link.classList.remove("active"));
   document.getElementById(`${viewName}-view`).classList.add("active");
   const matchingLink = document.querySelector(`[data-view="${viewName}"]`);
   if (matchingLink) matchingLink.classList.add("active");
-  if (location.hash !== `#${viewName}`) history.pushState({}, "", `#${viewName}`);
+  if (location.hash !== `#${viewName}`)
+    history.pushState({}, "", `#${viewName}`);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-const serviceConfigs = {
-  "Khách sạn": {
-    description: "Tìm nơi lưu trú phù hợp cho kỳ nghỉ hoặc chuyến công tác.",
-    fields: [["Địa điểm", "text", "Thành phố, khu vực"], ["Ngày nhận phòng", "date", ""], ["Số khách", "number", "2"]]
-  },
-  "Vé máy bay": {
-    description: "Khám phá chuyến bay và chọn hành trình phù hợp.",
-    fields: [["Điểm đi", "text", "TP. Hồ Chí Minh"], ["Điểm đến", "text", "Hà Nội"], ["Ngày khởi hành", "date", ""]]
-  },
-  "Tàu hỏa": {
-    description: "Tìm kiếm chỗ ngồi và đặt vé tàu hỏa dễ dàng.",
-    fields: [["Ga đi", "text", "Ga Sài Gòn"], ["Ga đến", "text", "Ga Hà Nội"], ["Ngày đi", "date", ""]]
-  },
-  "Vé xe khách": {
-    description: "Đặt vé xe khách đến nhiều tỉnh thành trên cả nước.",
-    fields: [["Điểm đi", "text", "TP. Hồ Chí Minh"], ["Điểm đến", "text", "Đà Lạt"], ["Ngày khởi hành", "date", ""]]
-  },
-  "Đưa đón sân bay": {
-    description: "Chọn dịch vụ đón hoặc đưa bạn đến sân bay an toàn.",
-    fields: [["Điểm đón", "text", "Địa chỉ nhận khách"], ["Sân bay", "text", "Tên sân bay"], ["Thời gian", "datetime-local", ""]]
-  },
-  "Cho thuê xe": {
-    description: "Lựa chọn phương tiện để chủ động cho chuyến đi.",
-    fields: [["Địa điểm nhận xe", "text", "TP. Hồ Chí Minh"], ["Ngày nhận", "date", ""], ["Ngày trả", "date", ""]]
-  },
-  "Hoạt động & Giải trí": {
-    description: "Khám phá điểm tham quan, tour và trải nghiệm thú vị.",
-    fields: [["Địa điểm", "text", "Thành phố"], ["Ngày tham gia", "date", ""], ["Số người", "number", "2"]]
-  },
-  "Du thuyền": {
-    description: "Tìm hành trình du thuyền và kỳ nghỉ trên biển.",
-    fields: [["Điểm khởi hành", "text", "Cảng du thuyền"], ["Ngày khởi hành", "date", ""], ["Số khách", "number", "2"]]
-  },
-  "Trợ lý lập lịch": {
-    description: "Xây dựng lịch trình du lịch phù hợp với nhu cầu của bạn.",
-    fields: [["Điểm đến", "text", "Thành phố"], ["Ngày bắt đầu", "date", ""], ["Số ngày", "number", "3"]]
-  },
-  "Thêm": {
-    description: "Khám phá thêm các dịch vụ du lịch và giải trí.",
-    fields: [["Từ khóa", "text", "Tên dịch vụ"], ["Địa điểm", "text", "Thành phố"], ["Ngày", "date", ""]]
-  }
-};
-
 function switchService(serviceName) {
-  document.body.classList.remove("auth-page");
-  document.querySelectorAll(".view").forEach(view => view.classList.remove("active"));
-  document.querySelectorAll(".nav-link").forEach(link => link.classList.remove("active"));
-  document.querySelectorAll(".category-scroll [data-view], .category-scroll [data-service]").forEach(link => {
-    link.classList.remove("active");
-  });
+  document
+    .querySelectorAll(".view")
+    .forEach((view) => view.classList.remove("active"));
+  document
+    .querySelectorAll(".nav-link")
+    .forEach((link) => link.classList.remove("active"));
+  document
+    .querySelectorAll(
+      ".category-scroll [data-view], .category-scroll [data-service]",
+    )
+    .forEach((link) => {
+      link.classList.remove("active");
+    });
 
   document.getElementById("service-view").classList.add("active");
   document.getElementById("service-heading").textContent = serviceName;
@@ -332,11 +403,17 @@ function switchService(serviceName) {
   document.getElementById("service-description").textContent =
     config.description;
 
-  document.querySelector(`[data-service="${CSS.escape(serviceName)}"]`)?.classList.add("active");
-  const fields = config.fields.map(([label, type, placeholder], index) => `
+  document
+    .querySelector(`[data-service="${CSS.escape(serviceName)}"]`)
+    ?.classList.add("active");
+  const fields = config.fields
+    .map(
+      ([label, type, placeholder], index) => `
     <label>${escapeHtml(label)}
       <input type="${type}" ${type === "number" ? 'min="1"' : ""} value="${escapeHtml(placeholder && type === "number" ? placeholder : "")}" placeholder="${escapeHtml(type === "text" ? placeholder : "")}" ${index === 0 ? "required" : ""}>
-    </label>`).join("");
+    </label>`,
+    )
+    .join("");
   document.getElementById("service-options").innerHTML = `
     <form class="service-search" id="service-search-form">
       ${fields}
@@ -355,12 +432,16 @@ function switchService(serviceName) {
       <p>Nhận tư vấn và hướng dẫn đặt dịch vụ trong thời gian ngắn nhất.</p>
     </article>`;
 
-  document.getElementById("service-search-form").addEventListener("submit", event => {
-    event.preventDefault();
-    showToast(`Đang tìm dịch vụ ${serviceName}`);
-  });
+  document
+    .getElementById("service-search-form")
+    .addEventListener("submit", (event) => {
+      event.preventDefault();
+      showToast(`Đang tìm dịch vụ ${serviceName}`);
+    });
 
-  const serviceSlug = Object.entries(serviceSlugs).find(([, name]) => name === serviceName)?.[0];
+  const serviceSlug = Object.entries(serviceSlugs).find(
+    ([, name]) => name === serviceName,
+  )?.[0];
   if (serviceSlug) history.pushState({}, "", `#${serviceSlug}`);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -375,30 +456,13 @@ const serviceSlugs = {
   "hoat-dong-giai-tri": "Hoạt động & Giải trí",
   "du-thuyen": "Du thuyền",
   "tro-ly-lap-lich": "Trợ lý lập lịch",
-  "them": "Thêm"
+  them: "Thêm",
 };
-
-function openAuth(authName) {
-  document.body.classList.add("auth-page");
-  document.querySelectorAll(".view").forEach(view => view.classList.remove("active"));
-  document.querySelectorAll(".category-scroll [data-view], .category-scroll [data-service]").forEach(link => {
-    link.classList.remove("active");
-  });
-  document.getElementById("auth-view").classList.add("active");
-  state.authMode = authName === "register" ? "register" : "login";
-  const isRegister = state.authMode === "register";
-  document.getElementById("login-form").classList.toggle("hidden", isRegister);
-  document.getElementById("register-form").classList.toggle("hidden", !isRegister);
-  if (location.hash !== "#account") history.pushState({}, "", "#account");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
 
 function routeFromHash() {
   const hash = location.hash.replace("#", "");
-  if (hash === "login" || hash === "register") {
-    openAuth(hash);
-  } else if (hash === "account") {
-    openAuth(state.authMode);
+  if (hash.startsWith("event/")) {
+    openEventDetail(hash.slice("event/".length));
   } else if (serviceSlugs[hash]) {
     switchService(serviceSlugs[hash]);
   } else if (hash === "bookings") {
@@ -408,145 +472,40 @@ function routeFromHash() {
   }
 }
 
-document.querySelectorAll(".nav-link").forEach(link => {
+document.querySelectorAll(".nav-link").forEach((link) => {
   link.addEventListener("click", () => switchView(link.dataset.view));
 });
 
-const posterTrack = document.getElementById("poster-track");
-document.querySelectorAll("[data-poster-direction]").forEach(button => {
-  button.addEventListener("click", () => {
-    posterTrack.scrollBy({
-      left: posterTrack.clientWidth * Number(button.dataset.posterDirection),
-      behavior: "smooth"
+document.querySelectorAll("[data-upcoming-tab]").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll("[data-upcoming-tab]").forEach((item) => {
+      item.classList.toggle("active", item === tab);
+      item.setAttribute("aria-selected", item === tab ? "true" : "false");
+    });
+
+    const isNowOpen = tab.dataset.upcomingTab === "now";
+    document.querySelectorAll(".upcoming-badge").forEach((badge) => {
+      badge.textContent = isNowOpen ? "★ MỚI MỞ BÁN ★" : "★ SẮP MỞ BÁN ★";
     });
   });
 });
 
-document.querySelectorAll(".category-scroll [data-view]").forEach(link => {
+const posterTrack = document.getElementById("poster-track");
+document.querySelectorAll("[data-poster-direction]").forEach((button) => {
+  button.addEventListener("click", () => {
+    posterTrack.scrollBy({
+      left: posterTrack.clientWidth * Number(button.dataset.posterDirection),
+      behavior: "smooth",
+    });
+  });
+});
+
+document.querySelectorAll(".category-scroll [data-view]").forEach((link) => {
   link.addEventListener("click", () => switchView(link.dataset.view));
 });
 
-document.querySelectorAll(".category-scroll [data-service]").forEach(link => {
+document.querySelectorAll(".category-scroll [data-service]").forEach((link) => {
   link.addEventListener("click", () => switchService(link.dataset.service));
-});
-
-document.querySelectorAll("[data-auth]").forEach(button => {
-  button.addEventListener("click", () => {
-    if (button.classList.contains("register-button") && state.isAuthenticated) {
-      switchView("bookings");
-      return;
-    }
-    openAuth(button.dataset.auth);
-  });
-});
-
-document.querySelectorAll("[data-auth-provider]").forEach(button => {
-  button.addEventListener("click", () => {
-    const provider = button.dataset.authProvider;
-    const action = button.dataset.authAction;
-
-    if (provider === "google") {
-      setAuthenticated({ name: "Người dùng Google", provider: "google" });
-      showToast(action === "register" ? "Đăng ký bằng Google thành công" : "Đăng nhập bằng Google thành công");
-      switchView("events");
-      return;
-    }
-
-    if (action === "register") {
-      document.getElementById("register-email").required = false;
-      document.getElementById("register-password").required = false;
-      document.getElementById("register-phone").focus();
-      document.getElementById("register-phone").scrollIntoView({ behavior: "smooth", block: "center" });
-      showToast("Nhập số điện thoại để đăng ký");
-      return;
-    }
-
-    const phoneInput = document.getElementById("login-email");
-    document.getElementById("login-password").required = false;
-    phoneInput.value = "";
-    phoneInput.placeholder = "Nhập số điện thoại, ví dụ: 0901234567";
-    phoneInput.focus();
-    phoneInput.scrollIntoView({ behavior: "smooth", block: "center" });
-    showToast("Nhập số điện thoại để nhận mã đăng nhập");
-  });
-});
-
-document.querySelectorAll("[data-auth-back]").forEach(button => {
-  button.addEventListener("click", () => switchView("events"));
-});
-
-const logoutDialog = document.getElementById("logout-dialog");
-
-document.getElementById("logout-button").addEventListener("click", () => {
-  logoutDialog.showModal();
-});
-
-document.querySelector(".logout-dialog-close").addEventListener("click", () => {
-  logoutDialog.close();
-});
-
-document.getElementById("cancel-logout").addEventListener("click", () => {
-  logoutDialog.close();
-});
-
-document.getElementById("confirm-logout").addEventListener("click", () => {
-  localStorage.removeItem("ticketly-account");
-  state.isAuthenticated = false;
-  updateAuthenticatedUi();
-  logoutDialog.close();
-  showToast("Đã đăng xuất");
-  switchView("events");
-});
-
-document.querySelectorAll("[data-toggle-password]").forEach(button => {
-  button.addEventListener("click", () => {
-    const input = document.getElementById(button.dataset.togglePassword);
-    const show = input.type === "password";
-    input.type = show ? "text" : "password";
-    button.textContent = show ? "Ẩn" : "Hiện";
-  });
-});
-
-document.getElementById("login-form").addEventListener("submit", event => {
-  event.preventDefault();
-  const error = document.getElementById("login-error");
-  const account = document.getElementById("login-email").value.trim();
-  const password = document.getElementById("login-password").value;
-  const phoneLogin = /^[0-9]{10,11}$/.test(account);
-  if (phoneLogin) {
-    setAuthenticated({ name: account, phone: account, provider: "phone" });
-    error.classList.add("hidden");
-    showToast("Đăng nhập bằng số điện thoại thành công");
-    switchView("events");
-    return;
-  }
-  if (!account || password.length < 6) {
-    error.textContent = "Vui lòng nhập đầy đủ thông tin và mật khẩu tối thiểu 6 ký tự.";
-    error.classList.remove("hidden");
-    return;
-  }
-  error.classList.add("hidden");
-  setAuthenticated({ name: account, email: account, provider: "email" });
-  showToast("Đăng nhập thành công");
-  switchView("events");
-});
-
-document.getElementById("register-form").addEventListener("submit", event => {
-  event.preventDefault();
-  const error = document.getElementById("register-error");
-  const email = document.getElementById("register-email").value.trim();
-  const password = document.getElementById("register-password").value;
-  const confirmPassword = document.getElementById("register-confirm-password").value;
-  if (!email || password.length < 6 || password !== confirmPassword) {
-    error.textContent = "Vui lòng nhập email hợp lệ và xác nhận mật khẩu trùng khớp.";
-    error.classList.remove("hidden");
-    return;
-  }
-  error.classList.add("hidden");
-  localStorage.setItem("ticketly-account", JSON.stringify({ name: email, email, provider: "email" }));
-  setAuthenticated({ name: email, email, provider: "email" });
-  showToast("Tạo tài khoản thành công");
-  openAuth("login");
 });
 
 window.addEventListener("popstate", routeFromHash);

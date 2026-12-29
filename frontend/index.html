@@ -35,30 +35,26 @@
             <span>Hỗ trợ</span>
             <svg class="chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
           </button>
-          <button id="my-tickets-button" class="utility-link nav-link hidden" type="button" data-view="bookings">Vé của tôi</button>
-          <button class="register-button" type="button" data-auth="login">Đăng nhập / Đăng ký</button>
-          <button id="logout-button" class="logout-button hidden" type="button">Đăng xuất</button>
+          <button id="my-tickets-button" class="utility-link nav-link" type="button" data-view="bookings">Vé của tôi</button>
         </nav>
-        <button class="auth-language" type="button" aria-label="Ngôn ngữ">
-          <span class="language-flag">★</span>
-          <span>VN</span>
-          <svg class="chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
-        </button>
       </div>
     </header>
 
     <main>
       <section class="poster-carousel" role="region" aria-label="Poster sự kiện">
         <div class="poster-track" id="poster-track" tabindex="0" aria-label="Vuốt hoặc cuộn để xem các poster">
-          <div class="poster-slide">
+          <button class="poster-slide" type="button" data-event-detail="11111111-1111-1111-1111-111111111111" aria-label="Xem chi tiết BLACKPINK 20th Anniversary Media Exhibition">
             <img src="/blackpink-exhibition.png" alt="BLACKPINK 20th Anniversary Media Exhibition in Ho Chi Minh City">
-          </div>
-          <div class="poster-slide">
+          </button>
+          <button class="poster-slide" type="button" data-event-detail="22222222-2222-2222-2222-222222222222" aria-label="Xem chi tiết Coldplay 10th Anniversary Media Exhibition">
             <img src="/poster-coldplay-final.png" alt="Coldplay 10th Anniversary Media Exhibition">
-          </div>
-          <div class="poster-slide">
+          </button>
+          <button class="poster-slide" type="button" data-event-detail="33333333-3333-3333-3333-333333333333" aria-label="Xem chi tiết BTS 10th Anniversary Media Exhibition">
             <img src="/poster-bts-final.png" alt="BTS 10th Anniversary Media Exhibition">
-          </div>
+          </button>
+          <button class="poster-slide" type="button" data-event-detail="44444444-4444-4444-4444-444444444444" aria-label="Xem chi tiết Fan Meeting Hội Làng Haha">
+            <img src="/hoi-lang-haha.png" alt="Fan Meeting Hội Làng Haha tại TP. Hồ Chí Minh">
+          </button>
         </div>
         <button class="poster-control poster-previous" type="button" aria-label="Xem poster trước" aria-controls="poster-track" data-poster-direction="-1">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
@@ -67,18 +63,24 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </button>
       </section>
-      <section class="hero">
-        <div>
-          <p class="eyebrow">KHÁM PHÁ & TRẢI NGHIỆM</p>
-          <h1>Sự kiện tuyệt vời<br><span>bắt đầu từ đây</span></h1>
+      <section class="upcoming-section" aria-label="Sự kiện sắp mở bán">
+        <div class="upcoming-tabs" role="tablist" aria-label="Tình trạng mở bán">
+          <button class="upcoming-tab active" type="button" role="tab" aria-selected="true" data-upcoming-tab="upcoming">Sắp mở bán</button>
+          <button class="upcoming-tab" type="button" role="tab" aria-selected="false" data-upcoming-tab="now">Mới mở bán</button>
         </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="orb orb-one"></div>
-          <div class="orb orb-two"></div>
-          <div class="ticket-visual">
-            <span>TICKETLY</span>
-            <b>LIVE</b>
-          </div>
+        <div class="upcoming-grid" id="upcoming-grid">
+          <article class="upcoming-card">
+            <img src="/upcoming-mono-sharp.png" alt="WILD Waves - Mono Live">
+            <span class="upcoming-badge">★ SẮP MỞ BÁN ★</span>
+          </article>
+          <article class="upcoming-card">
+            <img src="/upcoming-mew-sharp.png" alt="MEW - YANH BINH NHAN">
+            <span class="upcoming-badge">★ SẮP MỞ BÁN ★</span>
+          </article>
+          <article class="upcoming-card">
+            <img src="/upcoming-hieuthuhai.png" alt="HIEUTHUHAI">
+            <span class="upcoming-badge">★ SẮP MỞ BÁN ★</span>
+          </article>
         </div>
       </section>
 
@@ -98,6 +100,11 @@
           <p>Đang tải sự kiện...</p>
         </div>
         <div id="event-grid" class="event-grid" aria-live="polite"></div>
+      </section>
+
+      <section id="event-detail-view" class="view" aria-labelledby="event-detail-name">
+        <button id="event-detail-back" class="detail-back" type="button">← Quay lại sự kiện</button>
+        <div id="event-detail-content" class="event-detail"></div>
       </section>
 
       <section id="bookings-view" class="view" aria-labelledby="bookings-heading">
@@ -135,71 +142,6 @@
         <div id="service-options" class="service-options"></div>
       </section>
 
-      <section id="auth-view" class="view auth-view" aria-label="Đăng nhập hoặc đăng ký">
-        <div class="auth-layout">
-          <div class="auth-card">
-            <form id="login-form" class="auth-form" aria-labelledby="login-tab">
-              <h2 id="login-heading">Đăng nhập</h2>
-              <button class="google-button" type="button" data-auth-provider="google" data-auth-action="login">
-                <span class="google-mark" aria-hidden="true">G</span>
-                Tiếp tục với Google
-              </button>
-              <div class="auth-divider"><span>hoặc</span></div>
-              <div class="auth-input">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                <input id="login-email" type="text" required autocomplete="username" placeholder="Nhập địa chỉ email">
-              </div>
-              <div class="password-field">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-                <input id="login-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Nhập mật khẩu">
-                <button type="button" data-toggle-password="login-password" aria-label="Hiện mật khẩu">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
-              </div>
-              <div class="auth-row">
-                <label class="check-label"><input id="remember-login" type="checkbox" checked> Tự động đăng nhập</label>
-                <button class="text-button" type="button">Quên mật khẩu?</button>
-              </div>
-              <p id="login-error" class="form-error hidden"></p>
-              <button class="auth-submit" type="submit">Đăng nhập</button>
-              <p class="auth-switch">Chưa có tài khoản? <button type="button" data-auth="register">Đăng ký ngay</button></p>
-            </form>
-            <form id="register-form" class="auth-form hidden" aria-labelledby="register-tab">
-              <h2 id="register-heading">Đăng ký tài khoản</h2>
-              <button class="google-button" type="button" data-auth-provider="google" data-auth-action="register">
-                <span class="google-mark" aria-hidden="true">G</span>
-                Tiếp tục với Google
-              </button>
-              <div class="auth-divider"><span>hoặc</span></div>
-              <div class="auth-input">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                <input id="register-email" type="email" required autocomplete="email" placeholder="Nhập địa chỉ email">
-              </div>
-              <div class="password-field">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-                <input id="register-password" type="password" required minlength="6" autocomplete="new-password" placeholder="Nhập mật khẩu">
-                <button type="button" data-toggle-password="register-password" aria-label="Hiện mật khẩu">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
-              </div>
-              <div class="password-field">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-                <input id="register-confirm-password" type="password" required minlength="6" autocomplete="new-password" placeholder="Xác nhận mật khẩu">
-                <button type="button" data-toggle-password="register-confirm-password" aria-label="Hiện mật khẩu">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
-              </div>
-              <label class="check-label register-check">
-                <input id="accept-policy" type="checkbox" required>
-                Tôi đồng ý với Điều khoản dịch vụ và Chính sách bảo mật
-              </label>
-              <p id="register-error" class="form-error hidden"></p>
-              <button class="auth-submit" type="submit">Tạo tài khoản</button>
-              <p class="auth-switch">Đã có tài khoản? <button type="button" data-auth="login">Đăng nhập</button></p>
-            </form>
-          </div>
-        </div>
-      </section>
     </main>
   </div>
 
@@ -219,21 +161,6 @@
         <span>Xác nhận đặt vé</span>
       </button>
     </form>
-  </dialog>
-
-  <dialog id="logout-dialog" class="logout-dialog">
-    <div class="logout-dialog-content">
-      <button class="dialog-close logout-dialog-close" type="button" aria-label="Đóng">×</button>
-      <div class="logout-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>
-      </div>
-      <h2>Xác nhận đăng xuất</h2>
-      <p>Bạn có chắc chắn muốn đăng xuất khỏi tài khoản không?</p>
-      <div class="logout-dialog-actions">
-        <button id="cancel-logout" class="logout-cancel" type="button">Hủy</button>
-        <button id="confirm-logout" class="logout-confirm" type="button">Đăng xuất</button>
-      </div>
-    </div>
   </dialog>
 
   <div id="toast-region" class="toast-region" aria-live="polite"></div>

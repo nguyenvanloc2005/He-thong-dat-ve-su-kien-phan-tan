@@ -28,8 +28,8 @@ using (var scope = app.Services.CreateScope())
             new EventItem
             {
                 Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-                Name = "Vietnam Tech Conference",
-                Description = "Conference on distributed systems and cloud technologies",
+                Name = "BLACKPINK 20th Anniversary Media Exhibition",
+                Description = "Trải nghiệm không gian triển lãm âm nhạc đặc biệt dành cho cộng đồng BLACKPINK tại TP. Hồ Chí Minh.",
                 StartsAt = DateTime.UtcNow.AddDays(30),
                 Capacity = 500,
                 AvailableTickets = 500
@@ -37,12 +37,97 @@ using (var scope = app.Services.CreateScope())
             new EventItem
             {
                 Id = Guid.Parse("22222222-2222-2222-2222-222222222222"),
-                Name = "Music Night",
-                Description = "Live music and cultural festival",
+                Name = "Coldplay 10th Anniversary Media Exhibition",
+                Description = "Không gian triển lãm và trải nghiệm âm nhạc lấy cảm hứng từ hành trình 10 năm của Coldplay.",
                 StartsAt = DateTime.UtcNow.AddDays(15),
                 Capacity = 200,
                 AvailableTickets = 200
+            },
+            new EventItem
+            {
+                Id = Guid.Parse("33333333-3333-3333-3333-333333333333"),
+                Name = "BTS 10th Anniversary Media Exhibition",
+                Description = "Hành trình nhìn lại 10 năm kỷ niệm BTS qua không gian triển lãm, hình ảnh và trải nghiệm tương tác.",
+                StartsAt = DateTime.UtcNow.AddDays(45),
+                Capacity = 300,
+                AvailableTickets = 300
+            },
+            new EventItem
+            {
+                Id = Guid.Parse("44444444-4444-4444-4444-444444444444"),
+                Name = "Fan Meeting Hội Làng Haha",
+                Description = "Fan meeting Hội Làng Haha tại TP. Hồ Chí Minh với chủ đề gặp gỡ, trò chuyện và trải nghiệm bữa tiệc ẩm thực.",
+                StartsAt = new DateTime(2027, 1, 9, 19, 0, 0, DateTimeKind.Utc),
+                Capacity = 400,
+                AvailableTickets = 400
             });
+        await db.SaveChangesAsync();
+    }
+    else
+    {
+        var exhibitionEvents = new[]
+        {
+            new
+            {
+                Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+                Name = "BLACKPINK 20th Anniversary Media Exhibition",
+                Description = "Trải nghiệm không gian triển lãm âm nhạc đặc biệt dành cho cộng đồng BLACKPINK tại TP. Hồ Chí Minh.",
+                Days = 30,
+                Capacity = 500
+            },
+            new
+            {
+                Id = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+                Name = "Coldplay 10th Anniversary Media Exhibition",
+                Description = "Không gian triển lãm và trải nghiệm âm nhạc lấy cảm hứng từ hành trình 10 năm của Coldplay.",
+                Days = 15,
+                Capacity = 200
+            },
+            new
+            {
+                Id = Guid.Parse("33333333-3333-3333-3333-333333333333"),
+                Name = "BTS 10th Anniversary Media Exhibition",
+                Description = "Hành trình nhìn lại 10 năm kỷ niệm BTS qua không gian triển lãm, hình ảnh và trải nghiệm tương tác.",
+                Days = 45,
+                Capacity = 300
+            },
+            new
+            {
+                Id = Guid.Parse("44444444-4444-4444-4444-444444444444"),
+                Name = "Fan Meeting Hội Làng Haha",
+                Description = "Fan meeting Hội Làng Haha tại TP. Hồ Chí Minh với chủ đề gặp gỡ, trò chuyện và trải nghiệm bữa tiệc ẩm thực.",
+                Days = 60,
+                Capacity = 400
+            }
+        };
+
+        foreach (var exhibition in exhibitionEvents)
+        {
+            var existing = await db.Events.FindAsync(exhibition.Id);
+            if (existing is null)
+            {
+                db.Events.Add(new EventItem
+                {
+                    Id = exhibition.Id,
+                    Name = exhibition.Name,
+                    Description = exhibition.Description,
+                    StartsAt = exhibition.Id == Guid.Parse("44444444-4444-4444-4444-444444444444")
+                        ? new DateTime(2027, 1, 9, 19, 0, 0, DateTimeKind.Utc)
+                        : DateTime.UtcNow.AddDays(exhibition.Days),
+                    Capacity = exhibition.Capacity,
+                    AvailableTickets = exhibition.Capacity
+                });
+            }
+            else
+            {
+                existing.Name = exhibition.Name;
+                existing.Description = exhibition.Description;
+                if (existing.Id == Guid.Parse("44444444-4444-4444-4444-444444444444"))
+                {
+                    existing.StartsAt = new DateTime(2027, 1, 9, 19, 0, 0, DateTimeKind.Utc);
+                }
+            }
+        }
         await db.SaveChangesAsync();
     }
 }

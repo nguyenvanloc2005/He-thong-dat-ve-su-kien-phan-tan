@@ -46,8 +46,8 @@ Yêu cầu: Docker Desktop.
 docker compose up --build
 ```
 
-- Web UI/API: http://localhost:8080
-- Swagger: http://localhost:8080/swagger
+- Web UI/API: http://localhost:8085
+- Swagger: http://localhost:8085/swagger
 - RabbitMQ management: http://localhost:15672 (`guest` / `guest`)
 
 Dừng hệ thống:
