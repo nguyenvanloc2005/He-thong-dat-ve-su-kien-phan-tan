@@ -139,6 +139,7 @@ const posterImages = {
   "22222222-2222-2222-2222-222222222222": "/poster-coldplay-final.png",
   "33333333-3333-3333-3333-333333333333": "/poster-bts-final.png",
   "44444444-4444-4444-4444-444444444444": "/hoi-lang-haha.png",
+  "55555555-5555-5555-5555-555555555555": "/y-fest-concert.png",
 };
 
 async function openEventDetail(eventId) {
@@ -176,9 +177,12 @@ async function openEventDetail(eventId) {
           ? "Nhà Thi Đấu Quân Khu 7"
           : event.id === "33333333-3333-3333-3333-333333333333"
             ? "Trung tâm Hội nghị Quốc gia"
-            : "Nhà Thi Đấu Tân Bình, 448 Hoàng Văn Thụ";
+            : event.id === "55555555-5555-5555-5555-555555555555"
+              ? "Quảng trường Ngọ Môn, Đại Nội Huế"
+              : "Nhà Thi Đấu Tân Bình, 448 Hoàng Văn Thụ";
     const posterFitClass =
-      event.id === "44444444-4444-4444-4444-444444444444"
+      event.id === "44444444-4444-4444-4444-444444444444" ||
+      event.id === "55555555-5555-5555-5555-555555555555"
         ? "event-detail-poster-full"
         : "event-detail-poster-person";
     detailContent.innerHTML = `
@@ -209,12 +213,6 @@ async function openEventDetail(eventId) {
     detailContent.innerHTML = `<div class="state-card"><p>Không thể tải chi tiết sự kiện: ${escapeHtml(error.message)}</p></div>`;
   }
 }
-
-document.querySelectorAll("[data-event-detail]").forEach((poster) => {
-  poster.addEventListener("click", () =>
-    openEventDetail(poster.dataset.eventDetail),
-  );
-});
 
 document.getElementById("event-detail-back").addEventListener("click", () => {
   document
@@ -491,14 +489,117 @@ document.querySelectorAll("[data-upcoming-tab]").forEach((tab) => {
 });
 
 const posterTrack = document.getElementById("poster-track");
-document.querySelectorAll("[data-poster-direction]").forEach((button) => {
-  button.addEventListener("click", () => {
-    posterTrack.scrollBy({
-      left: posterTrack.clientWidth * Number(button.dataset.posterDirection),
-      behavior: "smooth",
+const originalPosterSlides = Array.from(
+  posterTrack.querySelectorAll(".poster-slide"),
+);
+
+if (originalPosterSlides.length > 1) {
+  let posterIndex = 0;
+  let posterAutoplayTimer;
+  let posterMoveTimer;
+  let isPosterMoving = false;
+
+  const jumpToPoster = (index) => {
+    posterIndex = index;
+    posterTrack.scrollTo({
+      left: posterTrack.clientWidth * posterIndex,
+      behavior: "auto",
+    });
+  };
+
+  const movePoster = (direction) => {
+    isPosterMoving = true;
+    window.clearTimeout(posterMoveTimer);
+    const slideCount = originalPosterSlides.length;
+
+    const wrappedToFirst = direction > 0 && posterIndex === slideCount - 1;
+    const wrappedToLast = direction < 0 && posterIndex === 0;
+
+    posterIndex = (posterIndex + direction + slideCount) % slideCount;
+    posterTrack.scrollTo({
+      left: posterTrack.clientWidth * posterIndex,
+      behavior: wrappedToFirst || wrappedToLast ? "auto" : "smooth",
+    });
+    posterMoveTimer = window.setTimeout(() => {
+      isPosterMoving = false;
+      posterTrack.scrollTo({
+        left: posterTrack.clientWidth * posterIndex,
+        behavior: "auto",
+      });
+    }, 500);
+  };
+
+  const stopPosterAutoplay = () => {
+    window.clearInterval(posterAutoplayTimer);
+  };
+
+  const startPosterAutoplay = () => {
+    stopPosterAutoplay();
+    posterAutoplayTimer = window.setInterval(() => movePoster(1), 4000);
+  };
+
+  jumpToPoster(0);
+  startPosterAutoplay();
+
+  document.querySelectorAll("[data-poster-direction]").forEach((button) => {
+    button.addEventListener("click", () => {
+      movePoster(Number(button.dataset.posterDirection));
+      startPosterAutoplay();
     });
   });
-});
+
+  let posterScrollTimer;
+  posterTrack.addEventListener("scroll", () => {
+    if (isPosterMoving) return;
+    window.clearTimeout(posterScrollTimer);
+    posterScrollTimer = window.setTimeout(() => {
+      posterIndex = Math.round(
+        posterTrack.scrollLeft / posterTrack.clientWidth,
+      ) % originalPosterSlides.length;
+    }, 120);
+  });
+
+  posterTrack.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      movePoster(-1);
+      startPosterAutoplay();
+    }
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      movePoster(1);
+      startPosterAutoplay();
+    }
+  });
+
+  posterTrack.addEventListener("mouseenter", stopPosterAutoplay);
+  posterTrack.addEventListener("mouseleave", startPosterAutoplay);
+  posterTrack.addEventListener("focusin", stopPosterAutoplay);
+  posterTrack.addEventListener("focusout", startPosterAutoplay);
+
+  posterTrack.addEventListener("click", (event) => {
+    const poster = event.target.closest("[data-event-detail]");
+    if (poster) openEventDetail(poster.dataset.eventDetail);
+  });
+
+  window.addEventListener("resize", () => {
+    jumpToPoster(posterIndex);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopPosterAutoplay();
+    else startPosterAutoplay();
+  });
+} else {
+  document.querySelectorAll("[data-poster-direction]").forEach((button) => {
+    button.addEventListener("click", () => {
+      posterTrack.scrollBy({
+        left: posterTrack.clientWidth * Number(button.dataset.posterDirection),
+        behavior: "smooth",
+      });
+    });
+  });
+}
 
 document.querySelectorAll(".category-scroll [data-view]").forEach((link) => {
   link.addEventListener("click", () => switchView(link.dataset.view));

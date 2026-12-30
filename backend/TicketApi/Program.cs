@@ -60,6 +60,15 @@ using (var scope = app.Services.CreateScope())
                 StartsAt = new DateTime(2027, 1, 9, 19, 0, 0, DateTimeKind.Utc),
                 Capacity = 400,
                 AvailableTickets = 400
+            },
+            new EventItem
+            {
+                Id = Guid.Parse("55555555-5555-5555-5555-555555555555"),
+                Name = "Y-Fest Concert",
+                Description = "Y-Fest Concert tại Quảng trường Ngọ Môn, Đại Nội Huế.",
+                StartsAt = new DateTime(2027, 1, 5, 19, 30, 0, DateTimeKind.Utc),
+                Capacity = 1000,
+                AvailableTickets = 1000
             });
         await db.SaveChangesAsync();
     }
@@ -98,6 +107,14 @@ using (var scope = app.Services.CreateScope())
                 Description = "Fan meeting Hội Làng Haha tại TP. Hồ Chí Minh với chủ đề gặp gỡ, trò chuyện và trải nghiệm bữa tiệc ẩm thực.",
                 Days = 60,
                 Capacity = 400
+            },
+            new
+            {
+                Id = Guid.Parse("55555555-5555-5555-5555-555555555555"),
+                Name = "Y-Fest Concert",
+                Description = "Y-Fest Concert tại Quảng trường Ngọ Môn, Đại Nội Huế.",
+                Days = 6,
+                Capacity = 1000
             }
         };
 
@@ -113,7 +130,9 @@ using (var scope = app.Services.CreateScope())
                     Description = exhibition.Description,
                     StartsAt = exhibition.Id == Guid.Parse("44444444-4444-4444-4444-444444444444")
                         ? new DateTime(2027, 1, 9, 19, 0, 0, DateTimeKind.Utc)
-                        : DateTime.UtcNow.AddDays(exhibition.Days),
+                        : exhibition.Id == Guid.Parse("55555555-5555-5555-5555-555555555555")
+                            ? new DateTime(2027, 1, 5, 19, 30, 0, DateTimeKind.Utc)
+                            : DateTime.UtcNow.AddDays(exhibition.Days),
                     Capacity = exhibition.Capacity,
                     AvailableTickets = exhibition.Capacity
                 });
@@ -125,6 +144,10 @@ using (var scope = app.Services.CreateScope())
                 if (existing.Id == Guid.Parse("44444444-4444-4444-4444-444444444444"))
                 {
                     existing.StartsAt = new DateTime(2027, 1, 9, 19, 0, 0, DateTimeKind.Utc);
+                }
+                else if (existing.Id == Guid.Parse("55555555-5555-5555-5555-555555555555"))
+                {
+                    existing.StartsAt = new DateTime(2027, 1, 5, 19, 30, 0, DateTimeKind.Utc);
                 }
             }
         }

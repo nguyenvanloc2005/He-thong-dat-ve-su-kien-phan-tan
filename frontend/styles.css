@@ -156,7 +156,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 .poster-track::-webkit-scrollbar { display: none; }
